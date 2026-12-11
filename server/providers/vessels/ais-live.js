@@ -2,6 +2,12 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { createAisStreamAdapter } from './ais-stream-adapter.js';
 import { parseSilenceTimeoutEnv } from './ais-watchdog.js';
+import {
+  parseAisArea,
+  aisAreaToBoxes,
+  aisAreaMovedEnough,
+  AIS_MIN_UPDATE_MS,
+} from './ais-area.js';
 import { clampInt } from '../common/query.js';
 import {
   AISSTREAM_CACHE_MAX,
@@ -60,6 +66,62 @@ const AISSTREAM_TICK_MS = 15_000;
  * restart across a dev-server reload (see ais-stream-adapter.js ownership rules).
  */
 let _aisAdapter = null;
+let _aisActiveArea = null;
+let _aisDynamicBoxes = null;
+let _aisLastAreaUpdate = -Infinity;
+
+let _aisPendingArea = null;
+let _aisAreaTimer = null;
+
+function flushAisArea() {
+  if (_aisAreaTimer !== null) {
+    clearTimeout(_aisAreaTimer);
+    _aisAreaTimer = null;
+  }
+
+  if (process.env.AISSTREAM_DYNAMIC_AREA !== 'true') {
+    _aisPendingArea = null;
+    return;
+  }
+
+  const area = _aisPendingArea;
+  if (!area) return;
+
+  if (!aisAreaMovedEnough(_aisActiveArea, area)) {
+    _aisPendingArea = null;
+    return;
+  }
+
+  const remaining = AIS_MIN_UPDATE_MS -
+    (performance.now() - _aisLastAreaUpdate);
+
+  if (remaining > 0) {
+    _aisAreaTimer = setTimeout(
+      flushAisArea, Math.ceil(remaining)
+    );
+    return;
+  }
+
+  _aisPendingArea = null;
+  _aisDynamicBoxes = aisAreaToBoxes(area);
+  _aisActiveArea = area;
+  _aisLastAreaUpdate = performance.now();
+
+  _aisAdapter?.updateSubscription();
+
+  console.log('[AIS] Requested area:',
+    JSON.stringify(_aisDynamicBoxes));
+}
+
+function updateAisArea(params) {
+  if (process.env.AISSTREAM_DYNAMIC_AREA !== 'true') return;
+
+  const area = parseAisArea(params);
+  if (!area) return;
+
+  _aisPendingArea = area;
+  flushAisArea();
+}
 /** @type {{silenceWatch:boolean,reportMs:number,recycleMs:number,url:string}|null} */
 let _aisWatchdogPolicy = null;
 /** @type {number|null} */
@@ -114,6 +176,8 @@ export function aisLiveProxy() {
           );
           return;
         }
+
+        updateAisArea(incoming.searchParams);
 
         const maxRows = clampInt(
           incoming.searchParams.get('maxRows'),
@@ -232,7 +296,9 @@ function aisWebSocketImpl() {
 function aisWatchdogPolicy() {
   if (_aisWatchdogPolicy) return _aisWatchdogPolicy;
   const customSubscription = Boolean(
-    process.env.AISSTREAM_BOUNDING_BOXES || process.env.AISSTREAM_MESSAGE_TYPES,
+    process.env.AISSTREAM_DYNAMIC_AREA === 'true' ||
+    process.env.AISSTREAM_BOUNDING_BOXES ||
+    process.env.AISSTREAM_MESSAGE_TYPES,
   );
   const override = parseSilenceTimeoutEnv(
     process.env.AISSTREAM_SILENCE_TIMEOUT_MS,
@@ -379,6 +445,12 @@ function startAisStreamWatchdogTick() {
  * pre-disposal handler can never collide with a post-disposal socket.
  */
 function disposeAisStream() {
+  if (_aisAreaTimer !== null)
+    clearTimeout(_aisAreaTimer);
+
+  _aisAreaTimer = null;
+  _aisPendingArea = null;
+
   if (_aisStreamTickTimer) {
     clearInterval(_aisStreamTickTimer);
     _aisStreamTickTimer = null;
@@ -388,13 +460,16 @@ function disposeAisStream() {
   // read process.env before the restarted server's loadEnv() has repopulated
   // it, caching the outgoing configuration; the next ensure() runs after that.
   _aisWatchdogPolicy = null;
+  _aisActiveArea = null;
+  _aisDynamicBoxes = null;
+  _aisLastAreaUpdate = -Infinity;
   _aisNeedsRearm = true;
 }
 
 function aisStreamSubscription() {
   return {
     APIKey: process.env.AISSTREAM_API_KEY,
-    BoundingBoxes: parseJsonEnv(
+    BoundingBoxes: _aisDynamicBoxes ?? parseJsonEnv(
       'AISSTREAM_BOUNDING_BOXES',
       AISSTREAM_DEFAULT_BBOXES,
     ),

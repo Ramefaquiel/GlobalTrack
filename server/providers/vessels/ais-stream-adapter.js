@@ -519,6 +519,29 @@ export function createAisStreamAdapter(options) {
     runActions(owner, owner.onMessage(generation));
   }
 
+  /** Replace the subscription without reconnecting. */
+  function updateSubscription() {
+    for (const [generation, socket] of sockets) {
+      if (!ownsSocket(generation, socket)) continue;
+      if (socket.readyState !== 1) continue;
+      try {
+        socket.send(JSON.stringify(buildSubscription()));
+        return true;
+      } catch (error) {
+        failGeneration(
+          watchdog,
+          generation,
+          classifyAisFailure({
+            message: error?.message,
+            nowMs: clock.wall(),
+          }),
+        );
+        return false;
+      }
+    }
+    return false;
+  }
+
   /** Drive the machine once: re-declare the environment, then advance time. */
   function ensure(env) {
     if (!watchdog) setWatchdogOptions();
@@ -544,6 +567,7 @@ export function createAisStreamAdapter(options) {
 
   return {
     setWatchdogOptions,
+    updateSubscription,
     ensure,
     dispose,
     snapshot: () => (watchdog ? watchdog.snapshot() : null),

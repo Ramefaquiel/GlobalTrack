@@ -34,7 +34,7 @@ export const DEFAULT_RENDER_ROWS = 12000;
 
 export const DEFAULT_ACTIVE_LABELS = 900;
 
-export const REFRESH_MS = 60000;
+export const REFRESH_MS = 10000;
 
 /** Bounded wait for the first accepted vessel position in one enabled session. */
 
