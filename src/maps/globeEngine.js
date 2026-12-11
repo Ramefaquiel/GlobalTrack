@@ -242,6 +242,19 @@ export const globeMapEngine = Object.freeze({
     },
   }),
   terrain: Object.freeze({
+    bathymetry: async (accessToken, { signal } = {}) => {
+      const token = String(accessToken || '').trim();
+      if (!token)
+        throw new Error('Bathymetry requires an explicit ion token');
+      await ionEndpoint(2426648, token, signal);
+      return {
+        provider: null,
+        spec: {
+          kind: 'bathymetry',
+          requestVertexNormals: true,
+        },
+      };
+    },
     world: async (accessToken, { signal } = {}) => {
       const token = String(accessToken || '').trim();
       if (!token)

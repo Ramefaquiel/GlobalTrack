@@ -41,4 +41,11 @@ export const MAP_STACKS = [
     kind: 'osm',
     requiresIon: false,
   },
+  {
+    id: 'ocean-floor',
+    label: 'Ocean Floor',
+    shortLabel: 'Ocean',
+    kind: 'esri-imagery',
+    requiresIon: true,
+  },
 ];

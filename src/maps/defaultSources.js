@@ -60,7 +60,13 @@ export function createDefaultMapSources({
       return {
         ...common,
         imagery,
-        terrain,
+        terrain: descriptor.id === 'ocean-floor'
+          ? {
+              id: 'bathymetry',
+              create: (request) =>
+                engineOf().terrain.bathymetry(ionToken, request),
+            }
+          : terrain,
         ...(descriptor.id === 'esri-imagery'
           ? {
               // Esri is credited by its imagery layer, "Powered by Esri —

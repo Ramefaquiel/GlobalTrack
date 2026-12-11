@@ -29,6 +29,7 @@ export { markBaseTileset };
 
 /** Ion's world terrain asset. */
 const WORLD_TERRAIN_ASSET = 1;
+const WORLD_BATHYMETRY_ASSET = 2426648;
 const ROUTES = {
   'google-direct': 'google',
   'google-token': 'google',
@@ -39,13 +40,14 @@ const ROUTES = {
 async function terrainProvider(spec, { worldDataToken }) {
   if (!spec || spec.kind === 'ellipsoid')
     return new Cesium.EllipsoidTerrainProvider();
-  if (spec.kind === 'world') {
+  if (spec.kind === 'world' || spec.kind === 'bathymetry') {
     const accessToken = String(worldDataToken || '').trim();
     if (!accessToken)
       throw new TypeError(
         'World terrain needs the renderer’s world data token',
       );
-    const resource = await Cesium.IonResource.fromAssetId(WORLD_TERRAIN_ASSET, {
+    const resource = await Cesium.IonResource.fromAssetId(
+      spec.kind === 'bathymetry' ? WORLD_BATHYMETRY_ASSET : WORLD_TERRAIN_ASSET, {
       accessToken,
     });
     return Cesium.CesiumTerrainProvider.fromUrl(resource, {

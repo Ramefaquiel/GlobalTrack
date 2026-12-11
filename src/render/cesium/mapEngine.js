@@ -18,7 +18,7 @@ import {
   createIonImagery,
   createOsmImagery,
 } from './mapImagery.js';
-import { createKeylessTerrain, createWorldTerrain } from './mapTerrain.js';
+import { createKeylessTerrain, createWorldTerrain, createBathymetryTerrain } from './mapTerrain.js';
 
 export const cesiumMapEngine = Object.freeze({
   imagery: Object.freeze({
@@ -29,6 +29,7 @@ export const cesiumMapEngine = Object.freeze({
   }),
   terrain: Object.freeze({
     world: createWorldTerrain,
+    bathymetry: createBathymetryTerrain,
     keyless: createKeylessTerrain,
   }),
   /** The layer a globe stack's imagery provider draws through. */

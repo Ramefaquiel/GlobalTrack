@@ -28,6 +28,22 @@ export async function createWorldTerrain(accessToken, { signal } = {}) {
   };
 }
 
+export async function createBathymetryTerrain(accessToken, { signal } = {}) {
+  accessToken = String(accessToken || '').trim();
+  if (!accessToken)
+    throw new Error('Bathymetry requires an explicit ion token');
+  signal?.throwIfAborted();
+  const resource = await Cesium.IonResource.fromAssetId(2426648, { accessToken });
+  signal?.throwIfAborted();
+  return {
+    provider: await Cesium.CesiumTerrainProvider.fromUrl(resource, {
+      requestVertexNormals: true,
+      requestWaterMask: false,
+      ellipsoid: Cesium.Ellipsoid.WGS84,
+    }),
+  };
+}
+
 function logThrottle({ statusCode, delayMs, inWindow }) {
   // One line per cooldown window, not per tile: a burst throttles dozens.
   if (inWindow !== 1) return;

@@ -36,6 +36,7 @@ export type TerrainSpec = (
    * (for the default renderer, Cesium World Terrain).
    */
   | { kind: 'world'; requestVertexNormals?: boolean }
+  | { kind: 'bathymetry'; requestVertexNormals?: boolean }
   /**
    * Quantized-mesh terrain (Cesium's tile format) in the folder `url`,
    * holding `layer.json` and its tiles; heights above the ellipsoid.
