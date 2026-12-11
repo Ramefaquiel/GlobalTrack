@@ -23,11 +23,11 @@ function within(bounds, lon, lat) {
 }
 
 /** One bounded midpoint step. The integration interval is field time, not playback time. */
-function advance(field, point, seconds, scratch, bounds = null) {
-  sampleWind(field, point[0], point[1], scratch);
+function advance(field, point, seconds, scratch, bounds = null, sampler = sampleWind, minSpeed = 0.15) {
+  sampler(field, point[0], point[1], scratch);
   if (
     !Number.isFinite(scratch.u + scratch.v) ||
-    Math.hypot(scratch.u, scratch.v) < 0.15
+    Math.hypot(scratch.u, scratch.v) < minSpeed
   )
     return null;
   const lonRate = scratch.u / metersPerDegreeLon(point[1]);
@@ -41,7 +41,7 @@ function advance(field, point, seconds, scratch, bounds = null) {
     );
   const midLat = point[1] + latRate * dt * 0.5;
   if (Math.abs(midLat) > 88.5) return null;
-  sampleWind(field, point[0] + lonRate * dt * 0.5, midLat, scratch);
+  sampler(field, point[0] + lonRate * dt * 0.5, midLat, scratch);
   if (!Number.isFinite(scratch.u + scratch.v)) return null;
   const lon = wrapLongitude(
     point[0] + (scratch.u * dt) / metersPerDegreeLon(midLat),
@@ -68,6 +68,8 @@ export function bakeWindStreamlines(
     steps = WIND_PATH_STEPS,
     stepSeconds = 1800,
     bounds = null,
+    sampler = sampleWind,
+    minSpeed = 0.15,
   } = {},
 ) {
   if (
@@ -107,9 +109,9 @@ export function bakeWindStreamlines(
       Math.asin(Math.sin(south) + share * (Math.sin(north) - Math.sin(south))) /
       rad;
     const center = [lon, lat];
-    sampleWind(field, lon, lat, scratch);
+    sampler(field, lon, lat, scratch);
     const speed = Math.hypot(scratch.u, scratch.v);
-    if (!Number.isFinite(speed) || speed < 0.15) continue;
+    if (!Number.isFinite(speed) || speed < minSpeed) continue;
     const backward = [];
     const forward = [];
     for (const [direction, points] of [
@@ -118,7 +120,7 @@ export function bakeWindStreamlines(
     ]) {
       let point = center;
       for (let step = 0; step < halfSteps; step++) {
-        point = advance(field, point, direction * interval, scratch, bounds);
+        point = advance(field, point, direction * interval, scratch, bounds, sampler, minSpeed);
         if (!point) break;
         points.push(point);
       }

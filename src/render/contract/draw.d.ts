@@ -788,6 +788,8 @@ export type FieldSpec =
   | {
       kind: 'windStreamlines';
       id: string;
+      /** Flow sampling model; defaults to atmospheric wind. */
+      flowType?: 'wind' | 'ocean';
       /** Row-major `u` and `v` in m/s on a `width × height` grid over `rectangle`. */
       u: Float32Array;
       v: Float32Array;

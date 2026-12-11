@@ -28,6 +28,14 @@ import {
   groupWindPaths,
 } from '../../layers/wind/streamlines.js';
 import { listenerList, uncaught } from './common.js';
+import { sampleCurrent } from '../../layers/marine/model.js';
+
+function sampleOcean(field, lon, lat, scratch) {
+  const value = sampleCurrent(field, lon, lat);
+  scratch.u = value?.u ?? NaN;
+  scratch.v = value?.v ?? NaN;
+  return scratch;
+}
 
 // How fast the highlight runs along a path, in path lengths per second.
 const TIP_SPEED = 0.16;
@@ -191,6 +199,10 @@ export function createWindStreamlines({
       count: current.pathBudget,
       steps: current.steps,
       bounds,
+      ...(current.flowType === 'ocean' ? {
+        sampler: sampleOcean,
+        minSpeed: 0.01,
+      } : {}),
     });
     // A grid no path runs through is refused, so its caller can draw it
     // some other way.
@@ -414,7 +426,7 @@ export function createWindStreamlines({
       if (patch.kind !== undefined && patch.kind !== 'windStreamlines')
         throw new TypeError('a field keeps its kind');
       const retrace =
-        ['u', 'v', 'width', 'height', 'pathBudget', 'steps', 'heightM'].some(
+        ['u', 'v', 'width', 'height', 'pathBudget', 'steps', 'heightM', 'flowType'].some(
           (key) => key in patch && patch[key] !== current[key],
         ) ||
         (patch.rectangle !== undefined &&

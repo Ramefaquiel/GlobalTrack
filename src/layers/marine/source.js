@@ -1,0 +1,58 @@
+import { createMarineField } from './model.js';
+
+export const MARINE_REFRESH_MS = 60 * 60_000;
+export const MARINE_DEBOUNCE_MS = 5000;
+
+export function normalizeMarineBounds(rect) {
+  if (!rect) return null;
+
+  const { west, east, south, north } = rect;
+
+  if (![west, east, south, north].every(Number.isFinite))
+    return null;
+
+  if (east <= west || north <= south)
+    return null;
+
+  const bounds = {
+    west: Math.max(-180, Math.floor(west)),
+    east: Math.min(180, Math.ceil(east)),
+    south: Math.max(-89, Math.floor(south)),
+    north: Math.min(89, Math.ceil(north)),
+  };
+
+  if (bounds.east <= bounds.west ||
+      bounds.north <= bounds.south)
+    return null;
+
+  return bounds;
+}
+
+export function createMarineSource({
+  fetchImpl = globalThis.fetch,
+} = {}) {
+  async function getSnapshot(rect, { signal } = {}) {
+    const bounds = normalizeMarineBounds(rect);
+    if (!bounds) return null;
+
+    const params = new URLSearchParams(bounds);
+
+    const response = await fetchImpl(
+      `/api/marine/grid?${params}`,
+      { signal }
+    );
+
+    if (!response.ok)
+      throw new Error(`Marine HTTP ${response.status}`);
+
+    const snapshot = await response.json();
+    const field = createMarineField(snapshot);
+
+    if (!field)
+      throw new Error('Invalid marine grid');
+
+    return field;
+  }
+
+  return { getSnapshot };
+}

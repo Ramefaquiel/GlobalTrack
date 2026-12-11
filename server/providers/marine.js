@@ -1,4 +1,4 @@
-import { fetchRegionalMarine } from './regional/marine.js';
+import { fetchRegionalMarine, fetchRegionalMarineGrid } from './regional/marine.js';
 
 export function marineProxy() {
   const cache = new Map();
@@ -81,12 +81,108 @@ export function marineProxy() {
     }
   }
 
+
+  const gridCache = new Map();
+  const gridPending = new Map();
+  const GRID_TTL = 60 * 60_000;
+  const MAX_GRID_CACHE = 100;
+
+  async function gridHandler(req, res) {
+    if (req.method !== 'GET')
+      return json(res, 405, { error: 'method_not_allowed' });
+
+    try {
+      const url = new URL(req.url, 'http://localhost');
+      const q = url.searchParams;
+      const keys = ['south', 'north', 'west', 'east'];
+
+      if (
+        url.pathname !== '/' ||
+        req.url.length > 512 ||
+        [...q.keys()].some(k => !keys.includes(k)) ||
+        keys.some(k => q.getAll(k).length !== 1 || !q.get(k)?.trim())
+      ) return json(res, 400, { error: 'invalid_query' });
+
+      const [south, north, west, east] =
+        keys.map(k => Number(q.get(k)));
+
+      if (
+        ![south, north, west, east].every(Number.isFinite) ||
+        south < -90 || north > 90 ||
+        west < -180 || east > 180 ||
+        south >= north || west >= east
+      ) return json(res, 400, { error: 'invalid_bounds' });
+
+      const nx = 10;
+      const ny = 10;
+      const dx = (east - west) / (nx - 1);
+      const dy = (north - south) / (ny - 1);
+
+      const key = [south, north, west, east].join(',');
+      const cached = gridCache.get(key);
+
+      if (cached && Date.now() - cached.at < GRID_TTL)
+        return json(res, 200, cached.data);
+
+      if (!gridPending.has(key)) {
+        if (gridPending.size >= 2)
+          return json(res, 429, { error: 'marine_busy' });
+
+        const points = [];
+
+        for (let y = 0; y < ny; y++) {
+          for (let x = 0; x < nx; x++) {
+            points.push({
+              latitude: north - y * dy,
+              longitude: west + x * dx,
+            });
+          }
+        }
+
+        gridPending.set(key,
+          fetchRegionalMarineGrid(points)
+            .finally(() => gridPending.delete(key))
+        );
+      }
+
+      const rows = await gridPending.get(key);
+
+      if (!rows)
+        return json(res, 503, { error: 'marine_unavailable' });
+
+      const data = {
+        source: 'open-meteo-marine',
+        grid: { nx, ny, lo1: west, la1: north, dx, dy },
+        units: {
+          currentSpeed: 'm/s',
+          currentDirection: 'degree',
+          seaSurfaceTemperature: 'C',
+          waveHeight: 'm',
+        },
+        rows,
+      };
+
+      gridCache.delete(key);
+
+      while (gridCache.size >= MAX_GRID_CACHE)
+        gridCache.delete(gridCache.keys().next().value);
+
+      gridCache.set(key, { at: Date.now(), data });
+
+      return json(res, 200, data);
+    } catch {
+      return json(res, 503, { error: 'marine_unavailable' });
+    }
+  }
+
   return {
     name: 'marine',
     configureServer({ middlewares }) {
+      middlewares.use('/api/marine/grid', gridHandler);
       middlewares.use('/api/marine', handler);
     },
     configurePreviewServer({ middlewares }) {
+      middlewares.use('/api/marine/grid', gridHandler);
       middlewares.use('/api/marine', handler);
     },
   };
