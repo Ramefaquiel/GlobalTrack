@@ -42,8 +42,13 @@ export function createMarineSource({
       { signal }
     );
 
-    if (!response.ok)
-      throw new Error(`Marine HTTP ${response.status}`);
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}));
+      const error = new Error(body.error || `Marine HTTP ${response.status}`);
+      error.status = response.status;
+      error.code = body.error;
+      throw error;
+    }
 
     const snapshot = await response.json();
     const field = createMarineField(snapshot);
@@ -51,7 +56,12 @@ export function createMarineSource({
     if (!field)
       throw new Error('Invalid marine grid');
 
-    return field;
+    return {
+      ...field,
+      stale: snapshot.stale === true,
+      warning: snapshot.warning ?? null,
+      cachedAt: snapshot.cachedAt ?? null,
+    };
   }
 
   return { getSnapshot };

@@ -7,6 +7,47 @@ export function marineProxy() {
   const MAX_CACHE = 500;
   const MAX_PENDING = 4;
 
+  const configuredBudget = Number(process.env.MARINE_DAILY_BUDGET);
+  const DAILY_BUDGET =
+    Number.isFinite(configuredBudget) && configuredBudget > 0
+      ? Math.floor(configuredBudget)
+      : 5000;
+
+  const GRID_MIN_INTERVAL = 30_000;
+
+  let budgetDay = '';
+  let usedUnits = 0;
+  let lastGridRequest = -Infinity;
+
+  function reserveBudget(units) {
+    const day = new Date().toISOString().slice(0, 10);
+
+    if (day !== budgetDay) {
+      budgetDay = day;
+      usedUnits = 0;
+    }
+
+    if (usedUnits + units > DAILY_BUDGET)
+      return false;
+
+    usedUnits += units;
+    return true;
+  }
+
+  function limited(res, cached, reason) {
+    if (cached) {
+      return json(res, 200, {
+        ...cached.data,
+        stale: true,
+        cachedAt: cached.at,
+        warning: reason,
+      });
+    }
+
+    return json(res, 429, { error: reason });
+  }
+
+
   function json(res, status, body) {
     res.writeHead(status, {
       'Content-Type': 'application/json',
@@ -57,6 +98,9 @@ export function marineProxy() {
       if (!pending.has(key)) {
         if (pending.size >= MAX_PENDING)
           return json(res, 429, { error: 'marine_busy' });
+
+        if (!reserveBudget(2))
+          return limited(res, cached, 'marine_daily_budget');
 
         pending.set(key,
           fetchRegionalMarine({ latitude, longitude })
@@ -127,6 +171,14 @@ export function marineProxy() {
       if (!gridPending.has(key)) {
         if (gridPending.size >= 2)
           return json(res, 429, { error: 'marine_busy' });
+
+        if (Date.now() - lastGridRequest < GRID_MIN_INTERVAL)
+          return limited(res, cached, 'marine_grid_cooldown');
+
+        if (!reserveBudget(nx * ny))
+          return limited(res, cached, 'marine_daily_budget');
+
+        lastGridRequest = Date.now();
 
         const points = [];
 

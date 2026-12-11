@@ -29,6 +29,24 @@ export function createMarineLayer({
 
   const notify = () => panel?.invalidate();
 
+  let retryTimer = null;
+  let budgetBlockedDay = null;
+
+  function cancelRetry() {
+    clearTimeout(retryTimer);
+    retryTimer = null;
+  }
+
+  function scheduleRetry() {
+    cancelRetry();
+    retryTimer = setTimeout(() => {
+      retryTimer = null;
+      if (enabled && !moving)
+        void layer.update(viewer);
+    }, 31_000);
+  }
+
+
   function cancelRequest() {
     request?.abort();
     request = null;
@@ -58,6 +76,7 @@ export function createMarineLayer({
 
       offMoveStart = camera?.on('moveStart', () => {
         moving = true;
+        cancelRetry();
         clearTimeout(timer);
         cancelRequest();
       });
@@ -74,6 +93,7 @@ export function createMarineLayer({
 
     disable() {
       enabled = false;
+      cancelRetry();
       moving = false;
       clearTimeout(timer);
       cancelRequest();
@@ -96,6 +116,13 @@ export function createMarineLayer({
     async update(nextViewer, { signal } = {}) {
       if (!enabled || moving || signal?.aborted)
         return false;
+
+      const today = new Date().toISOString().slice(0, 10);
+
+      if (budgetBlockedDay === today)
+        return true;
+
+      cancelRetry();
 
       const rect = findCamera(viewer)?.viewRectangle();
       const bounds = normalizeMarineBounds(rect);
@@ -148,19 +175,38 @@ export function createMarineLayer({
 
         field = snapshot;
         lastKey = key;
-        lastUpdate = Date.now();
+        lastUpdate = snapshot.stale ? (snapshot.cachedAt ?? 0) : Date.now();
 
         rendering.setPaused(paused);
 
         if (!rendering.setField(field))
           error = 'Ocean current rendering unavailable';
 
+        if (snapshot.warning === 'marine_daily_budget') {
+          budgetBlockedDay = today;
+          error = 'Daily marine budget reached · Cached data';
+        } else if (snapshot.stale) {
+          lastUpdate = 0;
+          error = 'Cached marine data · Refresh pending';
+          scheduleRetry();
+        }
+
+
         return true;
       } catch (cause) {
         if (controller.signal.aborted || request !== active)
           return false;
 
-        error = cause?.message || 'Marine source unavailable';
+        if (cause?.code === 'marine_daily_budget') {
+          budgetBlockedDay = today;
+          error = 'Daily marine budget reached';
+        } else if (cause?.code === 'marine_grid_cooldown' ||
+                   cause?.code === 'marine_busy') {
+          error = 'Marine update queued · Retrying in 31 seconds';
+          scheduleRetry();
+        } else {
+          error = cause?.message || 'Marine source unavailable';
+        }
         return true;
       } finally {
         signal?.removeEventListener('abort', abort);
