@@ -1,4 +1,5 @@
 import { marineProxy } from './marine.js';
+import { tsunamiProxy } from './tsunami.js';
 import { openAqProxy } from './openAq.js';
 import { airQualityFieldProxy } from './airQualityField.js';
 import { openSkyProxy } from './aircraft/opensky.js';
@@ -96,6 +97,7 @@ function localProviderPlugins({
     windProxy(),
     weatherProxy(),
     marineProxy(),
+    tsunamiProxy(),
     cycloneProxy(),
     openAqProxy(),
     airQualityFieldProxy(),

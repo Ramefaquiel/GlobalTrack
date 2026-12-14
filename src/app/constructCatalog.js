@@ -1,3 +1,4 @@
+import { createApplicationTsunami } from './layers/tsunami.js';
 import { resolveCatalogSources } from './sourceComposition.js';
 import { createWeatherClock } from '../layers/weather/clock.js';
 import { worldClock } from '../time/worldClock.js';
@@ -244,6 +245,7 @@ export function createApplicationCatalog({
         createWindLayer({ feed: sources.wind, clock: weatherClock }),
         createMarineLayer(),
         createApplicationVolcanoes(),
+    createApplicationTsunami(),
         createWeatherLayer({
           feed: sources.weather,
           id: 'weather-radar',
