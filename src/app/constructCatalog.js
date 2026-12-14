@@ -5,6 +5,7 @@ import { NEWS_LAYER_ID } from '../layers/news/model.js';
 import { createWeatherLayer } from '../layers/weather/index.js';
 import { createCyclonesLayer } from '../layers/cyclones/index.js';
 import { createWindLayer } from '../layers/wind/index.js';
+import { createApplicationVolcanoes } from './layers/volcanoes.js';
 import { createMarineLayer } from '../layers/marine/index.js';
 import { createLayerCatalog } from './catalog.js';
 import { layerPlacement } from '../data/placementProvider.js';
@@ -242,6 +243,7 @@ export function createApplicationCatalog({
         }),
         createWindLayer({ feed: sources.wind, clock: weatherClock }),
         createMarineLayer(),
+        createApplicationVolcanoes(),
         createWeatherLayer({
           feed: sources.weather,
           id: 'weather-radar',
