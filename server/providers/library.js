@@ -1,3 +1,4 @@
+import { fetchIbgeBrazil } from './ibge/municipalities.js';
 import { LIBRARY_ENTRIES } from '../../src/library/catalog.js';
 import { createLibraryHandler } from '../../src/library/proxy.js';
 import { makeRateLimiter, clientKey } from './common/rate-limit.js';
@@ -28,7 +29,23 @@ export function libraryProxy({
   now = () => Date.now(),
 } = {}) {
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
-  const handle = createLibraryHandler({ entries, env, fetchImpl, now });
+  const ibgeUrl = entries.find(
+    entry => entry.id === 'ibge-municipalities'
+  )?.source.url;
+
+  const libraryFetch = async (url, options) => {
+    if (ibgeUrl && String(url) === ibgeUrl) {
+      const collection = await fetchIbgeBrazil();
+      return new Response(JSON.stringify(collection), {
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+    return fetchImpl(url, options);
+  };
+
+  const handle = createLibraryHandler({
+    entries, env, fetchImpl: libraryFetch, now
+  });
   const allowData = makeRateLimiter({
     windowMs: 60_000,
     max: 30,

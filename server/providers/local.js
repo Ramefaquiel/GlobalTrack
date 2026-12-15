@@ -1,3 +1,4 @@
+import { ibgeProxy } from './ibge.js';
 import { marineProxy } from './marine.js';
 import { globalMarineProxy } from './marine/global.js';
 import { tsunamiProxy } from './tsunami.js';
@@ -99,6 +100,7 @@ function localProviderPlugins({
     weatherProxy(),
     globalMarineProxy(),
     marineProxy(),
+    ibgeProxy(),
     tsunamiProxy(),
     cycloneProxy(),
     openAqProxy(),

@@ -1,0 +1,56 @@
+{
+  "id": "ibge-municipalities",
+  "kind": "dataset",
+  "family": "demographics",
+  "title": "Brazil municipalities and population (IBGE)",
+  "provider": "IBGE",
+  "description": "Brazilian municipal boundaries and population from the 2022 Census.",
+  "icon": "⌗",
+  "maintainer": "github:Ramefaquiel",
+  "coverage": {
+    "countries": ["BR"],
+    "bbox": [-74, -34, -28, 6]
+  },
+  "source": {
+    "format": "geojson",
+    "url": "https://servicodados.ibge.gov.br/api/v3/malhas/estados/52",
+    "fetch": "proxied",
+    "cacheSeconds": 86400,
+    "maxBytes": 33554432,
+    "maxFeatures": 10000
+  },
+  "display": {
+    "color": "#808080",
+    "label": "name",
+    "fields": ["population", "year", "codarea"],
+    "colorBy": {
+      "field": "populationClass",
+      "colors": {
+        "1": "#ffffb2",
+        "2": "#fed976",
+        "3": "#feb24c",
+        "4": "#fd8d3c",
+        "5": "#f03b20",
+        "6": "#bd0026"
+      },
+      "labels": {
+        "1": "Up to 10,000",
+        "2": "10,001 - 50,000",
+        "3": "50,001 - 100,000",
+        "4": "100,001 - 500,000",
+        "5": "500,001 - 1,000,000",
+        "6": "Over 1,000,000"
+      }
+    }
+  },
+  "licence": {
+    "name": "IBGE public statistical data",
+    "url": "https://www.ibge.gov.br/"
+  },
+  "attribution": {
+    "text": "IBGE - Censo Demografico 2022",
+    "url": "https://www.ibge.gov.br/"
+  },
+  "status": "community",
+  "reviewed": "2026-12-15"
+}
