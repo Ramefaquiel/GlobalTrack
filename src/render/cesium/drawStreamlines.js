@@ -202,6 +202,7 @@ export function createWindStreamlines({
       ...(current.flowType === 'ocean' ? {
         sampler: sampleOcean,
         minSpeed: 0.01,
+        stepSeconds: 4500,
       } : {}),
     });
     // A grid no path runs through is refused, so its caller can draw it
@@ -211,7 +212,9 @@ export function createWindStreamlines({
     let vertexCount = 0;
     material = new C.Material({
       fabric: {
-        type: 'DrawWindStreamline',
+        type: current.flowType === 'ocean'
+          ? 'DrawOceanStreamline'
+          : 'DrawWindStreamline',
         uniforms: {
           phaseTime,
           ghostAlpha: GHOST_ALPHA,
@@ -219,7 +222,11 @@ export function createWindStreamlines({
           tipSpeed: TIP_SPEED,
           baseColor: toColor(C, DEFAULT_COLOR),
         },
-        source: FLOW_MATERIAL,
+        source: current.flowType === 'ocean'
+          ? FLOW_MATERIAL
+              .replace('0.32, behind', '0.55, behind')
+              .replace('0.045, behind', '0.15, behind')
+          : FLOW_MATERIAL,
       },
       translucent: () => true,
     });

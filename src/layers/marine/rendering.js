@@ -25,6 +25,14 @@ export function createMarineRendering({ getViewer }) {
 
     const width = canvasOf(viewer)?.clientWidth || 800;
 
+    const span = Math.max(
+      (field.nx - 1) * field.dx,
+      (field.ny - 1) * field.dy
+    );
+
+    const distant = span > 60;
+    const regional = span > 20;
+
     try {
       handle = draw.field({
         kind: 'windStreamlines',
@@ -40,12 +48,14 @@ export function createMarineRendering({ getViewer }) {
           north: field.la1,
           south: field.la1 - (field.ny - 1) * field.dy,
         },
-        pathBudget: width < 700 ? 400 : 1200,
-        steps: 16,
+        pathBudget: width < 700
+          ? 450
+          : distant ? 1200 : regional ? 900 : 600,
+        steps: distant ? 40 : regional ? 32 : 24,
         style: {
           color: '#39d98a',
-          widthPx: 2,
-          speedFactor: 0.6,
+          widthPx: distant ? 6 : regional ? 4.5 : 3.5,
+          speedFactor: 1.2,
         },
         heightM: 50,
         alpha: 1,

@@ -11,13 +11,13 @@ export function normalizeMarineBounds(rect) {
   if (![west, east, south, north].every(Number.isFinite))
     return null;
 
-  if (east <= west || north <= south)
+  if (north <= south)
     return null;
 
   const bounds = {
-    west: Math.max(-180, Math.floor(west)),
-    east: Math.min(180, Math.ceil(east)),
-    south: Math.max(-89, Math.floor(south)),
+    west: east <= west ? -180 : Math.max(-180, Math.floor(west)),
+    east: east <= west ? 180 : Math.min(180, Math.ceil(east)),
+    south: Math.max(-80, Math.floor(south)),
     north: Math.min(89, Math.ceil(north)),
   };
 

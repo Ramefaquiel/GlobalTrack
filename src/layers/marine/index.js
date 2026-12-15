@@ -1,5 +1,5 @@
 import { findCamera } from '../../render/rendererOf.js';
-import { createMarineRendering } from './rendering.js';
+import { createMarineVectorRendering } from './vectorRendering.js';
 import {
   createMarineSource,
   normalizeMarineBounds,
@@ -9,7 +9,7 @@ import {
 
 export function createMarineLayer({
   feed = createMarineSource(),
-  createRendering = createMarineRendering,
+  createRendering = createMarineVectorRendering,
 } = {}) {
   let viewer = null;
   let rendering = null;
@@ -128,8 +128,8 @@ export function createMarineLayer({
       const bounds = normalizeMarineBounds(rect);
 
       if (!bounds ||
-          bounds.east - bounds.west > 40 ||
-          bounds.north - bounds.south > 40) {
+          bounds.east - bounds.west > 360 ||
+          bounds.north - bounds.south > 180) {
         cancelRequest();
         rendering?.clear();
         field = null;

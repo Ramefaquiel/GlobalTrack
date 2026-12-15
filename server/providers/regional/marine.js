@@ -119,7 +119,8 @@ async function fetchRegionalMarineGrid(points) {
         wavePeriod: finite(c.wave_period),
       };
     });
-  } catch {
+  } catch (error) {
+    console.warn('[Marine Grid]', error.message);
     return null;
   }
 }

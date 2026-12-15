@@ -91,7 +91,7 @@ export function bakeWindStreamlines(
     Math.max(1, Math.floor(Number.isFinite(steps) ? steps : WIND_PATH_STEPS)),
   );
   const interval = Math.min(
-    3600,
+    sampler === sampleWind ? 3600 : 7200,
     Math.max(1, Number.isFinite(stepSeconds) ? stepSeconds : 1800),
   );
   const paths = [];
