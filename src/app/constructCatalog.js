@@ -1,3 +1,4 @@
+import { createApplicationCellTowers } from './layers/celltowers.js';
 import { createApplicationTsunami } from './layers/tsunami.js';
 import { resolveCatalogSources } from './sourceComposition.js';
 import { createWeatherClock } from '../layers/weather/clock.js';
@@ -32,6 +33,7 @@ import { createApplicationAlpr } from './layers/alprCameras.js';
 import { createApplicationLocalAdsb } from './layers/localAdsb.js';
 import { createApplicationAwareness } from './layers/militaryAwareness.js';
 import { createApplicationFirms } from './layers/firms.js';
+import { createInpeSource } from '../layers/inpe/source.js';
 import { createApplicationEarthquakes } from './layers/earthquakes.js';
 import { createApplicationAirQuality } from './layers/airQuality.js';
 import { createApplicationFirePerimeters } from './layers/perimeters.js';
@@ -245,6 +247,7 @@ export function createApplicationCatalog({
         createWindLayer({ feed: sources.wind, clock: weatherClock }),
         createMarineLayer(),
         createApplicationVolcanoes(),
+        createApplicationCellTowers(),
     createApplicationTsunami(),
         createWeatherLayer({
           feed: sources.weather,
@@ -285,6 +288,14 @@ export function createApplicationCatalog({
           icon: '▲',
           source: 'NASA FIRMS · LIVE',
           feed: sources.firms,
+        }),
+        createApplicationFirms({
+          surface,
+          id: 'inpe-fires',
+          name: 'INPE Active Fires',
+          icon: '▲',
+          source: 'INPE · LIVE',
+          feed: createInpeSource(),
         }),
       ],
       APPLICATION_LAYER_METADATA,

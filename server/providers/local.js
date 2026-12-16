@@ -1,3 +1,5 @@
+import { openCellIdProxy } from './opencellid.js';
+import { inpeProxy } from './inpe.js';
 import { ibgeProxy } from './ibge.js';
 import { marineProxy } from './marine.js';
 import { globalMarineProxy } from './marine/global.js';
@@ -76,6 +78,7 @@ function localProviderPlugins({
     issTelemetryProxy(),
     tomtomProxy(),
     withCount('local-firms', firmsProxy()),
+    inpeProxy(),
     rocketLaunchesProxy(),
     terrainHeightsProxy(),
     adsbdbProxy(),
@@ -100,6 +103,7 @@ function localProviderPlugins({
     weatherProxy(),
     globalMarineProxy(),
     marineProxy(),
+    openCellIdProxy(),
     ibgeProxy(),
     tsunamiProxy(),
     cycloneProxy(),

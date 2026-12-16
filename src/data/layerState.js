@@ -877,8 +877,18 @@ export const LAYER_STATE_REGISTRY = Object.freeze([
     disposition: 'enabled-only',
   }),
   Object.freeze({
+    id: 'celltowers',
+    token: '07',
+    disposition: 'enabled-only',
+  }),
+  Object.freeze({
     id: 'volcanoes',
     token: '04',
+    disposition: 'enabled-only',
+  }),
+  Object.freeze({
+    id: 'inpe-fires',
+    token: '06',
     disposition: 'enabled-only',
   }),
   Object.freeze({

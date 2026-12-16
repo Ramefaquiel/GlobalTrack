@@ -43,6 +43,17 @@ export function adaptFirmsRecords(records) {
       acqMs: parseAcquisitionMs(record.acqDate, record.acqTime, acqCache),
       sensor: normalizeSensor(record.instrument),
       satellite: typeof record.satellite === 'string' ? record.satellite : '',
+      source: record.source || 'NASA FIRMS',
+      frpAvailable: hasCoordinateValue(record.frp) &&
+        Number.isFinite(Number(record.frp)),
+      confidenceAvailable: hasCoordinateValue(record.confidence),
+      municipality: record.municipality ?? null,
+      state: record.state ?? null,
+      country: record.country ?? null,
+      biome: record.biome ?? null,
+      rainfall: record.rainfall ?? null,
+      dryDays: record.dryDays ?? null,
+      fireRisk: record.fireRisk ?? null,
       contextEntity: null,
       position: null,
     });
